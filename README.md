@@ -1,13 +1,46 @@
 # Elektroschema
 
-Een app om schema's van een elektrische installatie te maken.
+Een webapp om schema's van een Belgische huishoudelijke elektrische installatie te maken, met de symbolen uit AREI Boek 1 (tabel 2.23).
 
-## Doel
+Open `index.html` in Chrome of Edge. Er is geen installatie, account of server nodig.
 
-- **Eendraadschema**: de kringen, beveiligingen, kabels en toestellen van de installatie
-- **Situatieschema**: de plaats van stopcontacten, schakelaars, lichtpunten en toestellen op het grondplan
-- **Kastschema**: de indeling van de verdeelkast
+## De drie schema's
 
-## Status
+- **Eendraadschema**: voeg kringen en differentieels toe en klik of sleep symbolen op een kring. Letters en nummers komen er vanzelf bij.
+- **Situatieschema**: teken muren of laad een grondplan (JPG of PNG) en plaats de symbolen. Contactdozen, deuren en ramen klikken vast aan getekende muren. Een nieuw symbool op het plan komt ook in het eendraadschema.
+- **Kastschema**: de differentieels en automaten uit het eendraadschema staan op rails. Versleep ze naar hun plaats.
 
-Het project is net gestart. Er is nog geen werkende app.
+## Bewaren en afdrukken
+
+- Het project wordt automatisch bewaard in deze browser. Gebruik **Opslaan** voor een eigen bestand (`.json`) en **Openen** om het terug te laden.
+- **Afdrukken / PDF** maakt alle bladen met legende en titelblok. Kies A4 of A3 bij **Gegevens en aansluiting**.
+
+## Toetsen
+
+| Toets | Actie |
+| --- | --- |
+| Ctrl+Z / Ctrl+Y | Ongedaan maken / opnieuw |
+| Ctrl+S | Opslaan als bestand |
+| R | Symbool op het plan draaien |
+| Delete | Verwijderen |
+| Alt tijdens plaatsen | Niet vastklikken |
+| Shift tijdens muur tekenen | Vrije hoek |
+
+## Controle
+
+De app controleert een aantal regels uit AREI Boek 1 (uitgave 2025), zoals kabeldoorsnede en automaat, het aantal contactdozen per kring en de differentieels. Niet alle regels worden gecontroleerd. Het erkend organisme beslist bij de keuring.
+
+## Beperkingen
+
+- Een verdeelbord per project, geen onderborden.
+- Een groot eendraadschema wordt op één blad verkleind. Kies dan A3.
+- Een grondplan in PDF moet je eerst omzetten naar JPG of PNG.
+
+## Bestanden
+
+| Bestand | Inhoud |
+| --- | --- |
+| `js/symbols.js` | De symbolen |
+| `js/model.js` | Gegevens, nummering en controles |
+| `js/draw.js` | Het tekenen van de schema's en de afdruk |
+| `js/app.js` | De bediening |

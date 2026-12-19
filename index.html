@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elektroschema</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong id="titel"></strong>
+  <nav id="tabs">
+    <button data-tab="eendraad">Eendraadschema</button>
+    <button data-tab="situatie">Situatieschema</button>
+    <button data-tab="kast">Kastschema</button>
+  </nav>
+  <div class="acties">
+    <button data-act="undo" title="Ongedaan maken (Ctrl+Z)">Ongedaan</button>
+    <button data-act="redo" title="Opnieuw (Ctrl+Y)">Opnieuw</button>
+    <button data-act="nieuw">Nieuw</button>
+    <button data-act="voorbeeld">Voorbeeld</button>
+    <button data-act="open">Openen</button>
+    <button data-act="bewaar" title="Ctrl+S">Opslaan</button>
+    <button data-act="print" class="prim">Afdrukken / PDF</button>
+  </div>
+</header>
+<main>
+  <aside id="links"></aside>
+  <section id="midden">
+    <div id="balk"></div>
+    <svg id="vel" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif"></svg>
+    <div id="zoom"><button data-z="1.25" aria-label="Inzoomen">+</button><button data-z="0.8" aria-label="Uitzoomen">&minus;</button><button data-z="0">Passend</button></div>
+    <div id="hint" role="status"></div>
+  </section>
+  <aside id="rechts"><div id="eig"></div><div id="ctrl"></div></aside>
+</main>
+<div id="print"></div>
+<input type="file" id="fOpen" accept=".json" hidden>
+<input type="file" id="fBeeld" accept="image/*" hidden>
+<script src="js/symbols.js"></script>
+<script src="js/model.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
