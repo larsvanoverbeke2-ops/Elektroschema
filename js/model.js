@@ -44,7 +44,11 @@ function nieuweKring(key, diff) {
   return { id: uid(), diff, naam: p.naam, letter: '', bad: false, bev: { soort: 'automaat', curve: 'C', In: p.In, polen: 2 }, kabel: nieuwKabel(p.s), punten: p.p.map(nieuwPunt) };
 }
 
-/* ---- boom en nummering ---- */
+/* ---- boom en nummering ----
+   P.diffs bevat differentieels en hoofdschakelaars (soort: 'hs'); allebei voeden ze een eigen rail. */
+const isHs = d => d.soort === 'hs';
+/* volg de hoofdschakelaar(s) onder een toestel, want daar zit de rail met de automaten */
+function naHs(P, id) { for (let i = 0; i < P.diffs.length; i++) { const h = P.diffs.find(d => isHs(d) && d.parent === id); if (!h) break; id = h.id; } return id; }
 const kinderen = (P, id) => ({ kringen: P.kringen.filter(k => k.diff === id), diffs: P.diffs.filter(d => d.parent === id) });
 function volgorde(P) {
   const out = [];
@@ -54,10 +58,10 @@ function volgorde(P) {
 }
 function nummering(P) {
   const letters = {}, diffs = {}, punten = {}, items = {}, used = new Set(P.kringen.map(k => (k.letter || '').trim()).filter(Boolean));
-  let n = 0, dn = 0;
+  let n = 0, dn = 0, hn = 0;
   const volgende = () => { for (;;) { const i = n++; const l = (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26); if (!used.has(l)) return l; } };
   volgorde(P).forEach(({ t, o }) => {
-    if (t === 'diff') { diffs[o.id] = 'DIFF ' + (++dn); return; }
+    if (t === 'diff') { diffs[o.id] = isHs(o) ? 'HS' + (++hn > 1 ? ' ' + hn : '') : 'DIFF ' + (++dn); return; }
     const l = letters[o.id] = (o.letter || '').trim() || volgende();
     o.punten.forEach((p, i) => {
       punten[p.id] = { nr: i + 1, label: o.punten.length > 1 ? l + (i + 1) : l, kring: o, punt: p };
@@ -83,11 +87,11 @@ function teplaatsen(P) {
 }
 
 /* ---- verdeelkast ---- */
-const EXTRA = { hoofd: ['Hoofdschakelaar', 2], beltrafo: ['Beltransformator', 2], impuls: ['Teleruptor', 1], contactor: ['Contactor', 2], spd: ['Overspanningsbeveiliging', 2], stopc: ['Modulaire contactdoos', 3], meter: ['Energiemeter', 2], blind: ['Blindplaat', 1], vrij: ['Ander toestel', 1] };
+const EXTRA = {  beltrafo: ['Beltransformator', 2], impuls: ['Teleruptor', 1], contactor: ['Contactor', 2], spd: ['Overspanningsbeveiliging', 2], stopc: ['Modulaire contactdoos', 3], meter: ['Energiemeter', 2], blind: ['Blindplaat', 1], vrij: ['Ander toestel', 1] };
 function modules(P) {
   const N = nummering(P), a = P.kast.extra.map(e => ({ id: e.id, t: 'extra', o: e, te: +e.te || 1, kop: '', sub: '', naam: e.naam }));
   volgorde(P).forEach(({ t, o }) => a.push(t === 'diff'
-    ? { id: o.id, t, o, te: +o.te || +o.polen, kop: N.diffs[o.id].replace('DIFF ', 'Δ'), sub: `${o.In}A ${o.ma}mA`, naam: 'Type ' + o.type }
+    ? { id: o.id, t, o, te: +o.te || +o.polen, kop: N.diffs[o.id].replace('DIFF ', 'Δ'), sub: isHs(o) ? `${o.In}A` : `${o.In}A ${o.ma}mA`, naam: isHs(o) ? 'Hoofdschak.' : 'Type ' + o.type }
     : { id: o.id, t, o, te: +o.te || +o.bev.polen, kop: N.letters[o.id], sub: bevTekst(o.bev), naam: o.naam }));
   return a;
 }
@@ -131,7 +135,8 @@ function controles(P) {
     else if (ra > 30 && !moet30 && !ds.some(d => +d.ma <= 100)) add(1, `${naam}: bij een aarding boven 30 Ω is een differentieel van maximaal 100 mA nodig.`, '4.2.4.3 b', sel(k));
   });
   P.diffs.forEach(d => {
-    if (+d.ma > 30) return;
+    if (isHs(d) && +d.In < 40) add(1, `${N.diffs[d.id]}: de hoofdschakelaar is ${d.In} A. Minimum is 40 A.`, '5.3.5.1 b', { t: 'diff', id: d.id });
+    if (isHs(d) || +d.ma > 30) return;
     const ids = onder(P, d.id), ks = P.kringen.filter(k => ids.includes(k.diff));
     if (ks.length > 8 && ks.some(k => info[k.id].moet30)) add(1, `${N.diffs[d.id]} beveiligt ${ks.length} kringen. Maximum is 8.`, '4.2.4.3 b', { t: 'diff', id: d.id });
     const t = ks.reduce((a, k) => a + info[k.id].tel, 0);

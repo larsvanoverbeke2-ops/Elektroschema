@@ -25,6 +25,7 @@ const kabelV = (k, x, y, len) => L(x, y, x, y - len) + plaatsTeken(k.plaats, x, 
 
 /* schakelaar van automaat of differentieel, onderaan op y, hoogte 46 */
 const AUT = (x, y) => L(x, y, x, y - 12) + L(x, y - 12, x - 11, y - 33) + `<rect x="-3" y="-4" width="6" height="8" fill="currentColor" transform="translate(${x - 12} ${y - 29}) rotate(-28)"/>` + L(x, y - 33, x, y - 46);
+const HS = (x, y) => L(x, y, x, y - 12) + L(x, y - 12, x - 11, y - 31) + L(x - 6, y - 35, x + 6, y - 35) + CI(x, y - 32, 3) + L(x, y - 35, x, y - 46);
 const ZEK = (x, y) => L(x, y, x, y - 46) + RE(x - 5, y - 34, 10, 22);
 const TB = (x, y, t, s = 11, a = 'start') => TX(x, y, t, s, a, 'font-weight="700"');
 
@@ -88,8 +89,8 @@ function tekenEendraad(P, edit, sel) {
     const x = x0 + 22, y1 = y0 - 92;
     if (edit) svg += HIT(x0, y1 + 4, 108, 96, 'diff', d.id);
     if (isSel('diff', d.id)) svg += `<rect class="selbox" x="${x0}" y="${y1 + 4}" width="108" height="92"/>`;
-    svg += CI(x, y0, 2.4, 1) + AUT(x, y0 - 14) + L(x, y0, x, y0 - 14) + L(x, y0 - 60, x, y1) + CI(x, y1, 2.4, 1);
-    svg += TB(x + 10, y0 - 46, N.diffs[d.id]) + TX(x + 10, y0 - 33, diffTekst(d), 10, 'start') + TX(x + 10, y0 - 20, `type ${d.type}, ${d.polen}P`, 10, 'start');
+    svg += CI(x, y0, 2.4, 1) + (isHs(d) ? HS : AUT)(x, y0 - 14) + L(x, y0, x, y0 - 14) + L(x, y0 - 60, x, y1) + CI(x, y1, 2.4, 1);
+    svg += TB(x + 10, y0 - 46, N.diffs[d.id]) + TX(x + 10, y0 - 33, isHs(d) ? 'Hoofdschakelaar' : diffTekst(d), 10, 'start') + TX(x + 10, y0 - 20, isHs(d) ? `${d.In}A, ${d.polen}P` : `type ${d.type}, ${d.polen}P`, 10, 'start');
     top = Math.min(top, y1 - 20);
     return Math.max(112, rail(d.id, x0, y1)) + 8;
   }
@@ -185,7 +186,7 @@ const svgTag = (t, extra = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewB
 function afdruk(P, beelden) {
   const n = P.plannen.length + 2; let b = 1;
   const blad = (titel, t, extra = '') => `<section class="blad"><div class="tek">${svgTag(t)}</div>${extra}${titelblok(P, titel, `${b++}/${n}`)}</section>`;
-  const ids = gebruikt(P);
+  const ids = [...(P.diffs.some(isHs) ? ['hoofd'] : []), ...gebruikt(P)];
   return blad('Eendraadschema', tekenEendraad(P), legende(ids)) +
     P.plannen.map(pl => blad('Situatieschema: ' + pl.naam, tekenSituatie(P, pl, false, null, beelden), legende([...new Set(pl.items.filter(i => SYM[i.sym] && !SYM[i.sym].bouw).map(i => i.sym))]))).join('') +
     blad('Kastschema', tekenKast(P));

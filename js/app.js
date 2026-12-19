@@ -109,7 +109,7 @@ function links() {
 }
 function balk() {
   let h = '';
-  if (tab === 'eendraad') h = `<select id="addKring" aria-label="Kring toevoegen"><option value="">+ Kring toevoegen</option>${Object.keys(PRESETS).map(k => `<option value="${k}">${PRESETS[k].naam}</option>`).join('')}</select><button data-act="diff">+ Differentieel</button><button data-act="project">Gegevens en aansluiting</button>`;
+  if (tab === 'eendraad') h = `<select id="addKring" aria-label="Kring toevoegen"><option value="">+ Kring toevoegen</option>${Object.keys(PRESETS).map(k => `<option value="${k}">${PRESETS[k].naam}</option>`).join('')}</select><button data-act="diff">+ Differentieel</button><button data-act="hoofd">+ Hoofdschakelaar</button><button data-act="project">Gegevens en aansluiting</button>`;
   else if (tab === 'situatie') h = `<select id="kiesPlan" aria-label="Verdieping">${P.plannen.map((p, i) => `<option value="${i}"${i === plan ? ' selected' : ''}>${esc(p.naam)}</option>`).join('')}</select><button data-act="planbij">+ Verdieping</button><button data-act="plan">Plan instellen</button><button data-act="muur" class="${tool && tool.t === 'muur' ? 'aan' : ''}">Muur tekenen</button><button data-act="beeld">Grondplan laden</button>`;
   else h = `<button data-act="autokast">Automatisch indelen</button><button data-act="kast">Kast instellen</button>`;
   $('balk').innerHTML = h;
@@ -123,7 +123,7 @@ const keuze = (lab, o, k, opts, x = {}) => { const a = Array.isArray(opts) ? opt
 const vink = (lab, o, k, std = false) => `<label class="chk"><input type="checkbox" data-b="${bind(o, k, false, true)}"${(o[k] === undefined ? std : o[k]) ? ' checked' : ''}>${lab}</label>`;
 const knop = (act, t, c = '') => `<button data-act="${act}" class="${c}">${t}</button>`;
 const kabelVelden = k => `<h3>Kabel</h3><div class="twee">${keuze('Type', k, 'type', ['XVB', 'EXVB', 'XGB', 'VOB', 'H07V-U', 'H07V-K', 'H07RN-F'])}${keuze('Brandklasse', k, 'brand', { Cca: 'Cca', Eca: 'Eca', B2ca: 'B2ca', '': 'niet vermeld' })}${keuze('Geleiders', k, 'aantal', ['2x', '3G', '4G', '5G', '4x'])}${keuze('Doorsnede (mm²)', k, 'sectie', Object.keys(TAB411).map(Number).sort((a, b) => a - b), { num: 1 })}</div>${keuze('Plaatsing', k, 'plaats', PLAATSING)}`;
-const diffNamen = (niet = []) => { const N = nummering(P), o = { '': 'Hoofdrail' }; P.diffs.forEach(d => { if (!niet.includes(d.id)) o[d.id] = `${N.diffs[d.id]} (${d.ma} mA)`; }); return o; };
+const diffNamen = (niet = []) => { const N = nummering(P), o = { '': 'Hoofdrail' }; P.diffs.forEach(d => { if (!niet.includes(d.id)) o[d.id] = isHs(d) ? `${N.diffs[d.id]} (hoofdschakelaar)` : `${N.diffs[d.id]} (${d.ma} mA)`; }); return o; };
 function itemVelden(it) {
   it.o = it.o || {}; const s = SYM[it.sym], o = it.o; let h = '';
   const zelfde = {}; Object.keys(SYM).filter(k => SYM[k].cat === s.cat).forEach(k => zelfde[k] = SYM[k].naam);
@@ -140,6 +140,8 @@ function eigenschappen() {
       vink('Voedt een bad- of doucheruimte', o, 'bad') +
       `<h3>Beveiliging</h3><div class="twee">${keuze('Soort', o.bev, 'soort', { automaat: 'Automaat', zekering: 'Smeltzekering' })}${o.bev.soort === 'automaat' ? keuze('Curve', o.bev, 'curve', ['B', 'C', 'D']) : '<span></span>'}${keuze('Stroom (A)', o.bev, 'In', [2, 4, 6, 10, 16, 20, 25, 32, 40, 50, 63], { num: 1 })}${keuze('Polen', o.bev, 'polen', [2, 3, 4], { num: 1 })}</div>` +
       kabelVelden(o.kabel) + `<div class="knop">${knop('links', 'Naar links')}${knop('rechts', 'Naar rechts')}${knop('dupliceer', 'Dupliceren')}${knop('wis', 'Verwijderen', 'weg')}</div>`;
+  } else if (t === 'diff' && o && isHs(o)) {
+    h = `<h3>${N.diffs[o.id]}: hoofdschakelaar</h3>` + keuze('Aangesloten op', o, 'parent', diffNamen(onder(P, o.id))) + `<div class="twee">${keuze('Stroom (A)', o, 'In', [25, 40, 63, 80, 100, 125], { num: 1 })}${keuze('Polen', o, 'polen', [2, 3, 4], { num: 1 })}</div><div class="knop">${knop('links', 'Naar links')}${knop('rechts', 'Naar rechts')}${knop('wis', 'Verwijderen', 'weg')}</div><p class="uitleg">Staat ook in het kastschema. Bij verwijderen schuiven de kringen door naar de voeding erboven.</p>`;
   } else if (t === 'diff' && o) {
     h = `<h3>${N.diffs[o.id]}</h3>` + keuze('Aangesloten op', o, 'parent', diffNamen(onder(P, o.id))) + `<div class="twee">${keuze('Stroom (A)', o, 'In', [25, 40, 63, 80, 100], { num: 1 })}${keuze('Gevoeligheid (mA)', o, 'ma', [10, 30, 100, 300], { num: 1 })}${keuze('Type', o, 'type', ['A', 'F', 'B', 'A S', 'B S'])}${keuze('Polen', o, 'polen', [2, 3, 4], { num: 1 })}</div><div class="knop">${knop('links', 'Naar links')}${knop('rechts', 'Naar rechts')}${knop('wis', 'Verwijderen', 'weg')}</div><p class="uitleg">Bij verwijderen schuiven de kringen door naar de voeding erboven.</p>`;
   } else if (t === 'punt' && o) {
@@ -202,9 +204,9 @@ function voegToe(sym, doel) {
 function voegKring(key) {
   const N = P.diffs, laag = !['kook', 'oven', 'boiler', 'laad', 'pv'].includes(key);
   let d = sel && sel.t === 'diff' ? vind.diff(sel.id) : null;
-  if (!d && laag) d = N.filter(x => x.ma <= 30).find(x => P.kringen.filter(k => k.diff === x.id).length < 8);
+  if (!d && laag) d = N.filter(x => x.ma <= 30).find(x => { const ids = onder(P, x.id); return P.kringen.filter(k => ids.includes(k.diff)).length < 8; });
   if (!d) d = N.find(x => !x.parent) || null;
-  const k = nieuweKring(key, d ? d.id : ''); P.kringen.push(k); sel = { t: 'kring', id: k.id }; wijzig();
+  const k = nieuweKring(key, naHs(P, d ? d.id : '')); P.kringen.push(k); sel = { t: 'kring', id: k.id }; wijzig();
 }
 
 /* ---- plaatsen op het plan ---- */
@@ -351,7 +353,13 @@ const ACT = {
   open: () => $('fOpen').click(),
   bewaar: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(bestand(), null, 1)], { type: 'application/json' })); a.download = (P.info.naam || 'elektroschema').replace(/[\\/:*?"<>|]/g, '-') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); melding('Project opgeslagen als bestand in je downloads.'); },
   print: () => { maakAfdruk(); window.print(); },
-  diff: () => { const ouder = sel && sel.t === 'diff' ? sel.id : (P.diffs.find(d => !d.parent) || { id: '' }).id; const d = { id: uid(), parent: ouder, In: 40, ma: ouder ? 30 : 300, type: 'A', polen: 2 }; P.diffs.push(d); sel = { t: 'diff', id: d.id }; wijzig(); },
+  diff: () => { const ouder = naHs(P, sel && sel.t === 'diff' ? sel.id : (P.diffs.find(d => !d.parent) || { id: '' }).id); const d = { id: uid(), parent: ouder, In: 40, ma: P.diffs.some(d => !isHs(d)) && ouder ? 30 : 300, type: 'A', polen: 2 }; P.diffs.push(d); sel = { t: 'diff', id: d.id }; wijzig(); },
+  hoofd: () => { /* tussen het gekozen toestel (of de eerste differentieel) en alles wat erachter zit */
+    const ouder = sel && sel.t === 'diff' ? vind.diff(sel.id) : P.diffs.find(d => !d.parent), id = ouder ? ouder.id : '';
+    const h = { id: uid(), soort: 'hs', parent: id, In: Math.max(40, ouder ? +ouder.In : 40), polen: ouder ? ouder.polen : 2 };
+    P.kringen.forEach(k => { if (k.diff === id) k.diff = h.id; }); P.diffs.forEach(d => { if (d.parent === id) d.parent = h.id; });
+    P.diffs.push(h); sel = { t: 'diff', id: h.id }; wijzig();
+  },
   project: () => { sel = { t: 'project' }; alles(); },
   plan: () => { sel = null; tool = null; alles(); }, kast: () => { sel = null; alles(); },
   planbij: () => { P.plannen.push({ id: uid(), naam: 'Verdieping ' + P.plannen.length, muren: [], items: [], bg: null }); plan = P.plannen.length - 1; sel = null; tool = null; wijzig(); },

@@ -113,6 +113,9 @@ const SYM = {
   batt: { cat: 'Bronnen en dozen', naam: 'Batterij (eigen symbool)', l: -12, r: 12, b: [-12, 12], vast: true, eigenSym: true, draw: () => BOX + PA('M-12 0L-3 0M-3 -7L-3 7M3 -4L3 4M3 0L12 0') + TX(-7, -5, '+', 8) },
   doos: { cat: 'Bronnen en dozen', naam: 'Verbindings- / aftakdoos', l: -9, r: 9, b: [-9, 9], draw: () => CI(0, 0, 9) + CI(0, 0, 3, 1) },
 
+  /* enkel in de voeding van het eendraadschema, niet in het palet (eigen symbool, staat in de legende) */
+  hoofd: { naam: 'Hoofdschakelaar (scheidingsschakelaar)', l: 0, r: 0, b: [-12, 8], draw: () => PA('M0 20L0 9L-10 -7M-5 -9L5 -9M0 -9L0 -20') + CI(0, -6.5, 2.5) },
+
   /* enkel op het situatieschema */
   bord: { plan: true, naam: 'Verdeelbord', l: 0, r: 0, b: [-22, 22], draw: () => RE(-22, -7, 44, 14) },
   teller: { plan: true, naam: 'kWh-teller', l: 0, r: 0, b: [-13, 13], draw: () => RE(-13, -13, 26, 26) + L(-13, -7, 13, -7) + TX(0, 6, 'kWh', 10) },
