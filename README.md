@@ -6,7 +6,7 @@ Open `index.html` in Chrome of Edge. Er is geen installatie, account of server n
 
 ## De drie schema's
 
-- **Eendraadschema**: voeg kringen en differentieels toe en klik of sleep symbolen op een kring. Letters en nummers komen er vanzelf bij. Een hoofdschakelaar komt tussen een differentieel en alles wat erachter zit.
+- **Eendraadschema**: voeg kringen en differentieels toe en klik of sleep symbolen op een kring. Letters en nummers komen er vanzelf bij. De stijl volgt de gangbare Belgische schema's: teksten langs de leiding, de voeding onderaan en vaste toestellen recht boven hun kring. Een kring kan meerdere kabelstukken hebben. Een omvormer toont elke string met zijn panelen. Een hoofdschakelaar komt tussen een differentieel en alles wat erachter zit.
 - **Situatieschema**: teken muren of laad een grondplan (JPG of PNG) en plaats de symbolen. Contactdozen, deuren en ramen klikken vast aan getekende muren. Een nieuw symbool op het plan komt ook in het eendraadschema.
 - **Kastschema**: de differentieels, hoofdschakelaars en automaten uit het eendraadschema staan op rails. Versleep ze naar hun plaats.
 

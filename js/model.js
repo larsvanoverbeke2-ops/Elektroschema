@@ -11,8 +11,8 @@ const nlNum = n => String(n).replace('.', ',');
 
 function nieuwKabel(sectie = 2.5, aantal = '3G') { return { type: 'XVB', brand: 'Cca', aantal, sectie, plaats: 'wandbuis' }; }
 function nieuwProject() {
-  const d1 = { id: uid(), parent: '', In: 40, ma: 300, type: 'A', polen: 2 };
-  const d2 = { id: uid(), parent: d1.id, In: 40, ma: 30, type: 'A', polen: 2 };
+  const d1 = { id: uid(), parent: '', In: 40, ma: 300, type: 'A', polen: 2, Ik: 3000 };
+  const d2 = { id: uid(), parent: d1.id, In: 40, ma: 30, type: 'A', polen: 2, Ik: 3000 };
   return {
     app: 'elektroschema', v: 1,
     info: { naam: 'Nieuwe installatie', adres: '', uitvoerder: '', hoedanigheid: '', btw: '', nummer: '1', versie: '1', datum: new Date().toISOString().slice(0, 10), papier: 'A4' },
@@ -41,7 +41,7 @@ const nieuwItem = sym => ({ id: uid(), sym, o: {} });
 const nieuwPunt = syms => ({ id: uid(), txt: '', items: syms.map(nieuwItem) });
 function nieuweKring(key, diff) {
   const p = PRESETS[key];
-  return { id: uid(), diff, naam: p.naam, letter: '', bad: false, bev: { soort: 'automaat', curve: 'C', In: p.In, polen: 2 }, kabel: nieuwKabel(p.s), punten: p.p.map(nieuwPunt) };
+  return { id: uid(), diff, naam: p.naam, letter: '', bad: false, bev: { soort: 'automaat', curve: 'C', In: p.In, polen: 2, Ik: 3000 }, kabel: nieuwKabel(p.s), punten: p.p.map(nieuwPunt) };
 }
 
 /* ---- boom en nummering ----
@@ -64,7 +64,7 @@ function nummering(P) {
     if (t === 'diff') { diffs[o.id] = isHs(o) ? 'HS' + (++hn > 1 ? ' ' + hn : '') : 'DIFF ' + (++dn); return; }
     const l = letters[o.id] = (o.letter || '').trim() || volgende();
     o.punten.forEach((p, i) => {
-      punten[p.id] = { nr: i + 1, label: o.punten.length > 1 ? l + (i + 1) : l, kring: o, punt: p };
+      punten[p.id] = { nr: i + 1, label: l + (i + 1), kring: o, punt: p };
       p.items.forEach(it => items[it.id] = { ...punten[p.id], item: it });
     });
   });
@@ -73,9 +73,7 @@ function nummering(P) {
 function keten(P, k) { const a = []; let d = P.diffs.find(x => x.id === k.diff); while (d && !a.includes(d)) { a.push(d); d = P.diffs.find(x => x.id === d.parent); } return a; }
 function onder(P, id) { const a = [id]; for (let i = 0; i < a.length; i++) P.diffs.forEach(d => { if (d.parent === a[i]) a.push(d.id); }); return a; }
 
-const kabelTekst = k => `${k.type} ${k.brand ? k.brand + ' ' : ''}${k.aantal}${nlNum(k.sectie)}²`;
 const bevTekst = b => b.soort === 'zekering' ? `gG ${b.In}A` : `${b.curve}${b.In}`;
-const diffTekst = d => `${d.In}/${nlNum(d.ma / 1000)}A`;
 
 /* ---- situatieschema: hoeveel keer moet een symbool geplaatst worden ---- */
 const nodig = it => SYM[it.sym].licht ? Math.max(1, +(it.o && it.o.x) || 1) : 1;
@@ -112,7 +110,7 @@ function controles(P) {
   const ra = parseFloat(String(P.net.ra).replace(',', '.'));
   const info = {}, sel = k => ({ t: 'kring', id: k.id });
   P.kringen.forEach(k => {
-    const naam = `Kring ${N.letters[k.id]}`, ds = keten(P, k), s = +k.kabel.sectie;
+    const naam = `Kring ${N.letters[k.id]}`, ds = keten(P, k), s = Math.min(...[k.kabel, ...(k.kabels || [])].map(c => +c.sectie));
     let sock = 0, gelijk = 0, licht = false, vrijSock = false, d30 = !!k.bad, eigen = [], leeg = !k.punten.some(p => p.items.length);
     k.punten.forEach(p => {
       const S = p.items.map(i => SYM[i.sym]), heeftS = S.filter(x => x.stopc).length, vast = S.some(x => x.vast);
@@ -169,12 +167,14 @@ function voorbeeld() {
   P.info.naam = 'Voorbeeldwoning'; P.info.adres = 'Voorbeeldstraat 1, 8000 Brugge'; P.net.ra = '12';
   const k = (key, d, naam) => { const x = nieuweKring(key, d.id); if (naam) x.naam = naam; P.kringen.push(x); return x; };
   k('kook', d1); k('oven', d1);
+  const pv = k('pv', d1); pv.punten[0].items.push(nieuwItem('pv')); pv.punten[0].items.forEach(i => { if (i.sym === 'pv') i.o.x = 6; });
   const s = k('stopc', d2, 'Stopcontacten leefruimte');
   s.punten = [['stopc'], ['stopc2'], ['stopc2'], ['stopc'], ['stopch']].map(nieuwPunt);
   const l1 = k('licht', d2, 'Verlichting beneden');
   l1.punten = [['sch1', 'licht'], ['schw', 'schw', 'licht'], ['dim', 'licht']].map(nieuwPunt); l1.punten[1].items[2].o.x = 2;
   const l2 = k('licht', d2, 'Verlichting boven'); l2.punten = [['sch2', 'licht'], ['sch1', 'wand']].map(nieuwPunt); l2.bad = true;
   k('was', d2); k('vaat', d2);
+  const th = k('gemengd', d2, 'Tuinhuis'); th.kabel.plaats = 'grond'; th.kabel.txt = 'Naar tuinhuis'; th.kabel.type = 'EXVB'; th.kabels = [{ ...nieuwKabel(2.5), txt: 'In tuinhuis' }]; th.punten[1].items[1].o.x = 2;
   const pl = P.plannen[0], M = (x1, y1, x2, y2) => pl.muren.push({ id: uid(), x1, y1, x2, y2 });
   M(100, 100, 600, 100); M(600, 100, 600, 450); M(600, 450, 100, 450); M(100, 450, 100, 100); M(380, 100, 380, 450); M(380, 280, 600, 280);
   const I = (sym, x, y, rot = 0, o = {}, ref = null) => pl.items.push({ id: uid(), sym, x, y, rot, o, ref });
