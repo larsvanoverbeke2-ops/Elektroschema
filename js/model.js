@@ -15,7 +15,7 @@ function nieuwProject() {
   const d2 = { id: uid(), parent: d1.id, In: 40, ma: 30, type: 'A', polen: 2, Ik: 3000 };
   return {
     app: 'elektroschema', v: 1,
-    info: { naam: 'Nieuwe installatie', adres: '', uitvoerder: '', hoedanigheid: '', btw: '', nummer: '1', versie: '1', datum: new Date().toISOString().slice(0, 10), papier: 'A4' },
+    info: { naam: 'Nieuwe installatie', adres: '', uitvoerder: '', hoedanigheid: '', btw: '', nummer: '1', versie: '1', datum: new Date().toISOString().slice(0, 10), papier: 'A4', bladen: '' },
     net: { type: '1x230V+N', In: 40, ra: '', kabel: nieuwKabel(10) },
     diffs: [d1, d2], kringen: [],
     plannen: [{ id: uid(), naam: 'Gelijkvloers', muren: [], items: [], bg: null }],

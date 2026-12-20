@@ -29,7 +29,7 @@ function commit() {
   if (s !== hist[hpos]) { hist = hist.slice(0, hpos + 1); hist.push(s); if (hist.length > 100) hist.shift(); hpos = hist.length - 1; autosave(); }
 }
 function stap(d) { if (hist[hpos + d] === undefined) return; hpos += d; P = JSON.parse(hist[hpos]); tool = null; if (sel && !bestaat()) sel = null; plan = Math.min(plan, P.plannen.length - 1); autosave(); alles(); }
-function laad(p) { const { beelden: b, ...rest } = p; rest.info.papier = rest.info.papier || 'A4'; [...rest.diffs, ...rest.kringen.map(k => k.bev)].forEach(x => { if (x.Ik === undefined) x.Ik = ''; }); beelden = { ...beelden, ...(b || {}) }; P = rest; sel = null; tool = null; plan = 0; palKring = ''; Object.keys(vb).forEach(k => delete vb[k]); commit(); alles(); }
+function laad(p) { const { beelden: b, ...rest } = p; rest.info.papier = rest.info.papier || 'A4'; rest.info.bladen = rest.info.bladen || ''; [...rest.diffs, ...rest.kringen.map(k => k.bev)].forEach(x => { if (x.Ik === undefined) x.Ik = ''; }); beelden = { ...beelden, ...(b || {}) }; P = rest; sel = null; tool = null; plan = 0; palKring = ''; Object.keys(vb).forEach(k => delete vb[k]); commit(); alles(); }
 const wijzig = () => { commit(); alles(); };
 
 /* ---- zoeken ---- */
@@ -173,7 +173,7 @@ function eigenschappen() {
   } else if (tab === 'kast') {
     h = `<h3>Kast</h3><div class="twee">${veld('Modules per rij', P.kast, 'te', { num: 1, min: 4, max: 48 })}${veld('Aantal rijen', P.kast, 'rijen', { num: 1, min: 1, max: 12 })}</div><p class="uitleg">Er komen vanzelf rijen bij als de toestellen niet passen.</p>`;
   } else {
-    h = `<h3>Gegevens</h3>` + veld('Naam van het project', P.info, 'naam', { na: kop }) + veld('Adres van de installatie', P.info, 'adres') + veld('Verantwoordelijke uitvoering', P.info, 'uitvoerder') + `<div class="twee">${veld('Hoedanigheid', P.info, 'hoedanigheid', { ph: 'bv. eigenaar' })}${veld('Btw-nummer', P.info, 'btw')}${veld('Nummer', P.info, 'nummer')}${veld('Versie', P.info, 'versie')}</div>` + `<div class="twee">${veld('Datum van de versie', P.info, 'datum', { type: 'date' })}${keuze('Papier', P.info, 'papier', ['A4', 'A3'])}</div>` + vink('Namen van de kringen tonen', P.info, 'namen', true) +
+    h = `<h3>Gegevens</h3>` + veld('Naam van het project', P.info, 'naam', { na: kop }) + veld('Adres van de installatie', P.info, 'adres') + veld('Verantwoordelijke uitvoering', P.info, 'uitvoerder') + `<div class="twee">${veld('Hoedanigheid', P.info, 'hoedanigheid', { ph: 'bv. eigenaar' })}${veld('Btw-nummer', P.info, 'btw')}${veld('Nummer', P.info, 'nummer')}${veld('Versie', P.info, 'versie')}</div>` + `<div class="twee">${veld('Datum van de versie', P.info, 'datum', { type: 'date' })}${keuze('Papier', P.info, 'papier', ['A4', 'A3'])}</div>` + keuze('Eendraadschema afdrukken op', P.info, 'bladen', { '': 'Automatisch (leesbaar)', 1: '1 blad', 2: '2 bladen', 3: '3 bladen', 4: '4 bladen', 5: '5 bladen', 6: '6 bladen' }) + vink('Namen van de kringen tonen', P.info, 'namen', true) +
       `<h3>Aansluiting</h3>` + keuze('Net', P.net, 'type', NETTEN) + `<div class="twee">${keuze('Stroom teller (A)', P.net, 'In', [16, 20, 25, 32, 40, 50, 63, 80], { num: 1 })}${veld('Aarding Ra (Ω)', P.net, 'ra', { ph: 'gemeten' })}</div>` + kabelVelden(P.net.kabel);
   }
   $('eig').innerHTML = h;

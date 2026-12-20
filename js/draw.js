@@ -97,6 +97,7 @@ const RIJ = 50, LM = 46, STUK = 92;
 function tekenEendraad(P, edit, sel) {
   const N = nummering(P);
   let top = 0, svg = '';
+  const snij = [], verbod = [], rails = [], plek = []; /* waar het schema voor de afdruk gesplitst mag worden */
   const isSel = (t, id) => edit && sel && sel.t === t && sel.id === id;
 
   function kring(k, x0, y0) {
@@ -139,11 +140,11 @@ function tekenEendraad(P, edit, sel) {
   }
   function rail(id, x0, y0) { /* tekent alles op een rail, geeft de breedte */
     const c = kinderen(P, id); let x = x0;
-    c.kringen.forEach(k => x += kring(k, x, y0));
+    c.kringen.forEach(k => { snij.push(x); plek.push({ x, id: k.id }); x += kring(k, x, y0); });
     c.diffs.forEach(d => {
-      const xd = x + LM; svg += CI(xd, y0, 1.8, 1) + toestel(d, xd, y0);
+      const xd = x + LM; snij.push(x); plek.push({ x, id: d.id }); verbod.push([x, x + LM + 62]); svg += CI(xd, y0, 1.8, 1) + toestel(d, xd, y0);
       const b = Math.max(112, rail(d.id, x, y0 - 92));
-      svg += `<path d="M${x + 18} ${y0 - 92}L${x + b - 4} ${y0 - 92}" stroke-width="3"/>`;
+      svg += `<path d="M${x + 18} ${y0 - 92}L${x + b - 4} ${y0 - 92}" stroke-width="3"/>`; rails.push({ y: y0 - 92, x0: x + 18, x1: x + b - 4, naam: N.diffs[d.id] });
       top = Math.min(top, y0 - 112); x += b + 12;
     });
     return x - x0;
@@ -161,7 +162,9 @@ function tekenEendraad(P, edit, sel) {
   if (n.ra) svg += TX(8, 98, `Ra = ${n.ra} Ω`, 10, 'start');
   const br = Math.max(w + 14, xe + 30);
   svg += `<path d="M6 0L${br} 0" stroke-width="3"/>`;
-  return { svg: `<g fill="none" stroke="currentColor" stroke-width="1.2" font-family="Arial, Helvetica, sans-serif">${svg}</g>`, box: [-14, top - 8, br + 30, 136 - top] };
+  rails.push({ y: 0, x0: 6, x1: br, naam: '' }); verbod.push([-99, xe + 24]);
+  const mag = [...new Set(snij)].filter(q => !verbod.some(([a, b]) => q > a && q < b)).sort((a, b) => a - b);
+  return { snij: mag, rails, plek, svg: `<g fill="none" stroke="currentColor" stroke-width="1.2" font-family="Arial, Helvetica, sans-serif">${svg}</g>`, box: [-14, top - 8, br + 30, 136 - top] };
 }
 
 /* ---- situatieschema ---- */
@@ -204,29 +207,65 @@ function tekenSituatie(P, pl, edit, sel, beelden) {
 }
 
 /* ---- kastschema ---- */
-const TE = 36, RH = 170, MH = 108;
+const TE = 36, RH = 192, MH = 128;
 const knip = (t, n) => t.length > n ? t.slice(0, Math.max(1, n - 1)) + '…' : t;
+/* kleur per soort kring: [sterk, licht, naam in de legende] */
+const KLEUR = {
+  licht: ['#8a6100', '#fff0c2', 'Verlichting'], stopc: ['#1763a6', '#dbeafa', 'Contactdozen'], vast: ['#b04a12', '#fde3d3', 'Vaste toestellen'],
+  gemengd: ['#0f7173', '#d5efee', 'Gemengd'], zon: ['#2f7d32', '#dcf1dc', 'Zonnepanelen en batterij'], diff: ['#5b3f9e', '#e7e0f7', 'Differentieel'],
+  hs: ['#b3261e', '#fadcd9', 'Hoofdschakelaar'], extra: ['#55626c', '#e8ecef', 'Ander toestel']
+};
+function soortKleur(m) {
+  if (m.t === 'extra') return 'extra';
+  if (m.t === 'diff') return isHs(m.o) ? 'hs' : 'diff';
+  const it = m.o.punten.flatMap(p => p.items), S = it.map(i => SYM[i.sym]);
+  if (it.some(i => ['pv', 'omv', 'batt'].includes(i.sym))) return 'zon';
+  if (S.some(x => x.vast)) return 'vast';
+  const l = S.some(x => x.licht), c = S.some(x => x.stopc);
+  return l && c ? 'gemengd' : l ? 'licht' : c ? 'stopc' : S.some(x => x.cat === 'Schakelaars') ? 'licht' : 'vast';
+}
+const VL = (x, y, w, h, kl, rx = 0, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${kl}" stroke="none" ${extra}/>`;
+/* een module zoals ze er echt uitziet: klemmen, gekleurd blok met de letter, hendel en opschrift */
+function module(m, act) {
+  const w = m.te * TE, [st, li] = KLEUR[soortKleur(m)], polen = m.t === 'extra' ? 0 : +(m.t === 'diff' ? m.o.polen : m.o.bev.polen) || 2;
+  const zek = m.t === 'kring' && m.o.bev.soort === 'zekering', diff = m.t === 'diff' && !isHs(m.o);
+  let g = `<rect x="1" y="0" width="${w - 2}" height="${MH}" rx="4" fill="${li}" stroke="${st}" stroke-width="${act ? 3.5 : 1.3}"${act ? ' class="modsel"' : ''}/>`;
+  for (let i = 0; i < polen; i++) [10, MH - 10].forEach(y => { const x = w * (i + .5) / polen; g += `<circle cx="${x}" cy="${y}" r="4.6" fill="#c9d0d5" stroke="#6d7982" stroke-width=".9"/><path d="M${x - 2.6} ${y - 2.6}L${x + 2.6} ${y + 2.6}" stroke="#4a555d" stroke-width="1.3"/>`; });
+  if (m.t === 'extra') {
+    g += VL(1.7, 18, w - 3.4, 8, st) + VL(6, 32, w - 12, MH - 40, '#fff', 3, 'opacity=".8"');
+    const naam = String(m.naam || ''), gr = Math.min(11, 82 / Math.max(1, naam.length * .56));
+    g += VT(w / 2 + gr * .35, 32 + (MH - 40) / 2, esc(naam), gr);
+    return g;
+  }
+  g += VL(1.7, 19, w - 3.4, 23, st) + `<text x="${w / 2}" y="36.5" font-size="16" font-weight="700" text-anchor="middle" fill="#fff" stroke="none">${esc(m.kop)}</text>`;
+  const px = diff ? 8 : w / 2 - 13; /* venster met de hendel in stand aan */
+  if (zek) g += `<circle cx="${w / 2}" cy="59" r="12" fill="#fff" stroke="${st}" stroke-width="1.3"/><circle cx="${w / 2}" cy="59" r="6" fill="${st}" stroke="none"/>`;
+  else g += `<rect x="${px}" y="46" width="26" height="27" rx="3" fill="#fff" stroke="#7b8790" stroke-width="1"/>` + VL(px + 3, 48.5, 20, 13, m.t === 'diff' && !diff ? st : '#2b353d', 2) + VL(px + 5, 51, 16, 2, '#fff', 1, 'opacity=".55"') + `<text x="${px + 13}" y="71" font-size="8" text-anchor="middle" fill="#2b353d" stroke="none">ON</text>`;
+  if (diff && w > 60) g += `<rect x="${w - 25}" y="51" width="16" height="16" rx="2.5" fill="#f4c430" stroke="#7a5c00" stroke-width="1"/><text x="${w - 17}" y="63" font-size="10" font-weight="700" text-anchor="middle" fill="#3b2d00" stroke="none">T</text>`;
+  const regels = m.sub.split(' '); if (m.t === 'diff') regels.push(knip(m.naam, w / 5.2));
+  regels.forEach((t, i) => g += i === 0 ? TB(w / 2, 86, t, 12, 'middle') : TX(w / 2, 86 + i * 11.5, t, 9.5));
+  return g;
+}
 function tekenKast(P, edit, sel) {
-  const K = kastIndeling(P), W = K.te * TE;
-  let s = `<rect x="-24" y="-34" width="${W + 48}" height="${K.rijen * RH + 44}" rx="10" fill="#fff" stroke-width="2"/>`;
+  const K = kastIndeling(P), W = K.te * TE, onder = K.rijen * RH + 10;
+  let s = `<rect x="-24" y="-34" width="${W + 48}" height="${K.rijen * RH + 44}" rx="10" fill="#fbfcfc" stroke="#39454d" stroke-width="2.5"/>`;
   for (let r = 0; r < K.rijen; r++) {
     const y = r * RH;
-    s += `<rect x="0" y="${y + 46}" width="${W}" height="16" fill="#d9dee2" stroke="#9aa5ad" stroke-width="1"/>` + TX(-12, y + 58, r + 1, 11);
+    s += `<rect x="0" y="${y + 55}" width="${W}" height="18" fill="#d9dee2" stroke="#9aa5ad" stroke-width="1"/>` + TX(-12, y + 68, r + 1, 11);
     s += `<path d="${Array.from({ length: K.te + 1 }, (_, i) => `M${i * TE} ${y + MH + 2}L${i * TE} ${y + MH + 6}`).join('')}" stroke="#9aa5ad" stroke-width="1"/>`;
   }
   K.ms.forEach(m => {
-    const w = m.te * TE, x = m.c * TE, y = m.r * RH, kl = m.t === 'diff' ? '#dcebf7' : m.t === 'extra' ? '#eef0f1' : '#fdf3dc';
-    const act = edit && sel && sel.t === (m.t === 'extra' ? 'extra' : m.t) && sel.id === m.id;
-    let g = `<rect x="1" y="0" width="${w - 2}" height="${MH}" rx="3" fill="${kl}" stroke-width="${act ? 3 : 1.2}"${act ? ' class="modsel"' : ''}/>` + `<rect x="${w / 2 - 6}" y="40" width="12" height="22" rx="2" fill="#fff" stroke-width="1"/>`;
-    g += TB(w / 2, 22, m.kop, 15, 'middle');
-    m.sub.split(' ').forEach((t, i) => g += TX(w / 2, 78 + i * 12, t, 10));
-    if (m.t !== 'kring') g += TX(w / 2, m.sub ? 102 : 84, knip(m.naam, w / 5.2), 8.5);
+    const w = m.te * TE, x = m.c * TE, y = m.r * RH, act = edit && sel && sel.t === m.t && sel.id === m.id;
+    let g = module(m, act);
     /* etiketstrook onder het toestel */
-    if (m.t === 'kring') { const woorden = m.naam.split(' '), max = Math.max(4, Math.floor(w / 4.9)), reg = ['']; woorden.forEach(t => { const l = reg[reg.length - 1]; if (l && (l + ' ' + t).length > max) reg.push(t); else reg[reg.length - 1] = l ? l + ' ' + t : t; }); reg.slice(0, 3).forEach((t, i) => g += TX(w / 2, MH + 17 + i * 10, knip(t, max), 8.5)); }
+    if (m.t === 'kring') { const woorden = String(m.naam || '').split(' '), max = Math.max(4, Math.floor(w / 4.9)), reg = ['']; woorden.forEach(t => { const l = reg[reg.length - 1]; if (l && (l + ' ' + t).length > max) reg.push(t); else reg[reg.length - 1] = l ? l + ' ' + t : t; }); reg.slice(0, 3).forEach((t, i) => g += TX(w / 2, MH + 17 + i * 10, knip(t, max), 8.5)); }
     if (edit) g += HIT(0, 0, w, MH, m.t, m.id, 'data-mod="1"');
     s += G(g, `translate(${x} ${y})`, `data-m="${m.id}"`);
   });
-  return { svg: `<g ${LIJN}>${s}</g>`, box: [-40, -50, W + 80, K.rijen * RH + 76], K };
+  /* legende van de kleuren */
+  const soorten = Object.keys(KLEUR).filter(k => K.ms.some(m => soortKleur(m) === k)); let lx = -20, ly = onder + 16;
+  soorten.forEach(k => { const b = 24 + KLEUR[k][2].length * 5.6; if (lx > -20 && lx + b > W + 24) { lx = -20; ly += 18; } s += VL(lx, ly - 9, 12, 12, KLEUR[k][0], 2) + TX(lx + 17, ly + 1, KLEUR[k][2], 10, 'start'); lx += b + 8; });
+  return { svg: `<g ${LIJN}>${s}</g>`, box: [-40, -50, W + 80, ly + 64], K };
 }
 
 /* ---- legende en titelblok voor afdruk ---- */
@@ -242,11 +281,33 @@ function titelblok(P, titel, blad) {
   <div class="hand"><b>Erkend organisme</b><br><i>Datum en handtekening:</i></div></footer>`;
 }
 const svgTag = (t, extra = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${t.box.join(' ')}" font-family="Segoe UI, Arial, sans-serif" color="#111" ${extra}>${t.svg}</svg>`;
+/* het eendraadschema over bladen verdelen. Er wordt alleen tussen twee kringen gesplitst. */
+const PAPIER = { A4: [277, 150], A3: [400, 237] }, MARGE = 44; /* bruikbare mm voor de tekening */
+function verdeel(t, papier, aantal) {
+  const [mmB, mmH] = PAPIER[papier] || PAPIER.A4, x0 = t.box[0], x1 = x0 + t.box[2];
+  const vul = cap => { const d = []; let a = x0; while (x1 - a > cap) { const kan = t.snij.filter(q => q > a + 60 && q <= a + cap), q = kan.length ? kan[kan.length - 1] : t.snij.find(q => q > a + 60); if (!q) break; d.push([a, q]); a = q; } d.push([a, x1]); return d; };
+  /* goed leesbaar is 0,24 mm per eenheid, of minder als het schema te hoog is; splits alleen als dat duidelijk helpt */
+  const schaal = Math.min(.24, mmH / t.box[3]), ruim = mmB / schaal, heel = [[x0, x1]];
+  const n = +aantal || (mmB / t.box[2] > .87 * schaal ? 1 : vul(ruim - 2 * MARGE).length); if (n === 1) return heel;
+  for (let cap = 200; cap < t.box[2]; cap += 10) { const d = vul(cap); if (d.length <= n) return d; } /* gelijk verdelen */
+  return heel;
+}
+function deelTekening(t, delen, i, blad1) {
+  if (delen.length === 1) return t;
+  const [a, b] = delen[i], [, y, , h] = t.box, W = Math.max(...delen.map(d => d[1] - d[0])); let s = `<svg x="${a}" y="${y}" width="${b - a}" height="${h}" viewBox="${a} ${y} ${b - a} ${h}">${t.svg}</svg>`;
+  const pijl = (x, r, rechts) => { const nr = blad1 + i + (rechts ? 1 : -1), tx = rechts ? x + 4 : x - 4, an = rechts ? 'start' : 'end'; s += `<path d="M${x} ${r.y}L${x + (rechts ? 30 : -30)} ${r.y}" stroke="currentColor" stroke-width="3"/>` + (rechts ? `<path d="M${x + 28} ${r.y - 6}l12 6l-12 6z" fill="currentColor"/>` : '') + TX(tx, r.y - 9, 'blad ' + nr, 9.5, an) + (r.naam ? TX(tx, r.y + 14, r.naam, 9.5, an, 'font-weight="700"') : ''); };
+  t.rails.forEach(r => { if (i < delen.length - 1 && r.x0 < b && r.x1 > b) pijl(b, r, true); if (i && r.x0 < a && r.x1 > a) pijl(a, r, false); });
+  return { svg: s, box: [a - MARGE, y, W + 2 * MARGE, h] };
+}
 function afdruk(P, beelden) {
-  const n = P.plannen.length + 2; let b = 1;
+  const t = tekenEendraad(P), delen = verdeel(t, P.info.papier, P.info.bladen), n = P.plannen.length + 1 + delen.length; let b = 1;
   const blad = (titel, t, extra = '') => `<section class="blad"><div class="tek">${svgTag(t)}</div>${extra}${titelblok(P, titel, `${b++}/${n}`)}</section>`;
-  const ids = [...(P.diffs.some(isHs) ? ['hoofd'] : []), ...gebruikt(P)];
-  return blad('Eendraadschema', tekenEendraad(P), legende(ids)) +
+  const eendraad = delen.map(([a, z], i) => {
+    const ids = new Set(t.plek.filter(q => q.x >= a && q.x < z).map(q => q.id)), deel = { kringen: P.kringen.filter(k => ids.has(k.id)) };
+    const hs = P.diffs.some(d => isHs(d) && (ids.has(d.id) || !i && !t.plek.some(q => q.id === d.id)));
+    return blad('Eendraadschema' + (delen.length > 1 ? ` (deel ${i + 1} van ${delen.length})` : ''), deelTekening(t, delen, i, 1), legende([...(hs ? ['hoofd'] : []), ...gebruikt(deel)]));
+  }).join('');
+  return eendraad +
     P.plannen.map(pl => blad('Situatieschema: ' + pl.naam, tekenSituatie(P, pl, false, null, beelden), legende([...new Set(pl.items.filter(i => SYM[i.sym] && !SYM[i.sym].bouw).map(i => i.sym))]))).join('') +
     blad('Kastschema', tekenKast(P));
 }

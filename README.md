@@ -8,12 +8,12 @@ Open `index.html` in Chrome of Edge. Er is geen installatie, account of server n
 
 - **Eendraadschema**: voeg kringen en differentieels toe en klik of sleep symbolen op een kring. Letters en nummers komen er vanzelf bij. De stijl volgt de gangbare Belgische schema's: teksten langs de leiding, de voeding onderaan en vaste toestellen recht boven hun kring. Een kring kan meerdere kabelstukken hebben. Een omvormer toont elke string met zijn panelen. Een hoofdschakelaar komt tussen een differentieel en alles wat erachter zit.
 - **Situatieschema**: teken muren of laad een grondplan (JPG of PNG) en plaats de symbolen. Contactdozen, deuren en ramen klikken vast aan getekende muren. Een nieuw symbool op het plan komt ook in het eendraadschema.
-- **Kastschema**: de differentieels, hoofdschakelaars en automaten uit het eendraadschema staan op rails. Versleep ze naar hun plaats.
+- **Kastschema**: de differentieels, hoofdschakelaars en automaten uit het eendraadschema staan op rails. Versleep ze naar hun plaats. De kleur toont de soort kring, bijvoorbeeld verlichting of contactdozen.
 
 ## Bewaren en afdrukken
 
 - Het project wordt automatisch bewaard in deze browser. Gebruik **Opslaan** voor een eigen bestand (`.json`) en **Openen** om het terug te laden.
-- **Afdrukken / PDF** maakt alle bladen met legende en titelblok. Kies A4 of A3 bij **Gegevens en aansluiting**.
+- **Afdrukken / PDF** maakt alle bladen met legende en titelblok. Kies A4 of A3 bij **Gegevens en aansluiting**. Een groot eendraadschema wordt tussen twee kringen gesplitst over meerdere bladen, met verwijzingen naar het vorige en volgende blad. Je kunt het aantal bladen ook zelf kiezen.
 
 ## Toetsen
 
@@ -33,7 +33,6 @@ De app controleert een aantal regels uit AREI Boek 1 (uitgave 2025), zoals kabel
 ## Beperkingen
 
 - Een verdeelbord per project, geen onderborden.
-- Een groot eendraadschema wordt op één blad verkleind. Kies dan A3.
 - Een grondplan in PDF moet je eerst omzetten naar JPG of PNG.
 
 ## Bestanden
